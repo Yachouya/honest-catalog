@@ -18,3 +18,7 @@ button { padding: 10px 16px; font-size: 1rem; border-radius: 8px; border: 1px so
 pre { overflow-x: auto; background: rgba(128,128,128,.12); padding: 12px; border-radius: 8px; font-size: .85rem; }
 .note { opacity: .85; font-size: .92rem; }
 footer { margin-top: 48px; opacity: .8; font-size: .9rem; }
+#trace-steps { padding-left: 22px; }
+#trace-steps li { margin: 4px 0; }
+#byok-result .card, #byok-result p { overflow-wrap: anywhere; }
+@media (max-width: 560px) { header h1 { font-size: 1.9rem; } button { flex: 1 1 auto; } }

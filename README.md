@@ -16,8 +16,9 @@ HonestCatalog agentifies discovery and trust for a small catalog of US business 
 | Interface for users/agents | [`index.html`](index.html) + [`app.js`](app.js) — ask box, example queries, catalog, structured JSON output other agents can copy/consume |
 | Grounded capability via registered local site action | `search_catalog` and `verify_claim` read-only site actions over [`catalog.json`](catalog.json) |
 | Peer loading with consent, exact name match, local execution | Peer loader UI + `resolvePeerBase` / `selectPeerNetwork` / `runPeerNetwork`; demo peer in [`peer/`](peer/) |
-| Private context deny-by-default; BYOK key never to peers | `private_context_sent: []` on every result; optional BYOK interface holds the key only in tab memory |
-| Pluggable inference | Default deterministic local mode (zero cost, no key, nothing leaves the browser) + optional visitor BYOK router configuration |
+| Private context deny-by-default; BYOK key never to peers | `private_context_sent: []` on every result; optional BYOK holds the key only in tab memory, sends it only to the visitor's router, never persisted/logged |
+| Pluggable inference | Default deterministic local mode (zero cost, no key, nothing leaves the browser) + working optional BYOK: “Ask with my router” POSTs OpenAI-compatible `/chat/completions` with grounded catalog facts + honesty rules; errors/CORS fall back to deterministic mode |
+| Shareable deep links + readable trace | `?q=` prefills and runs a query; execution trace rendered as readable steps plus structured JSON |
 | Peer link map | [`links.json`](links.json) |
 
 ## Run locally
@@ -25,7 +26,7 @@ HonestCatalog agentifies discovery and trust for a small catalog of US business 
 Browsers block JSON `fetch` from `file://`, so serve the folder:
 
 ```sh
-cd cognizant-agentic-web
+cd honest-catalog-ready
 python3 -m http.server 8000
 # open http://localhost:8000/
 ```

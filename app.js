@@ -18,7 +18,8 @@ function loadJson(path) {
 function renderCatalog() {
   document.getElementById("catalog").innerHTML = state.catalog.tools.map(function (t) {
     return '<article class="card"><h3>' + esc(t.name) + '</h3>' +
-      '<p class="platform">' + esc(t.platform) + " · " + esc(t.price) + "</p>" +
+      '<p class="platform">' + esc(t.platform) + " · " + esc(t.price) +
+      (t.unit ? " (unit: " + esc(t.unit) + ")" : "") + "</p>" +
       "<p>" + esc(t.description) + "</p>" +
       "<p><strong>For:</strong> " + esc(t.audience.join(", ")) + "</p>" +
       "<p><strong>Limits:</strong> " + esc(t.limitations.join("; ")) + "</p>" +
@@ -49,9 +50,14 @@ function renderResult(result) {
   document.getElementById("trace-out").textContent = result.trace.map(function (t) {
     return "depth " + t.depth + " · " + t.agent + " · " + t.at_ms + "ms";
   }).join("\n") + "\nprivate_context_sent: []";
+  document.getElementById("trace-steps").innerHTML = R.formatTraceSteps(result.trace).map(function (s) {
+    return "<li><strong>" + esc(s.agent) + "</strong> — " + esc(s.label) +
+      ' <span class="note">(depth ' + s.depth + ", " + s.at_ms + "ms)</span></li>";
+  }).join("") + '<li class="note">private_context_sent: [] — nothing left this browser.</li>';
 }
 
 function runQuery(q) {
+  state.lastQuery = q;
   try {
     renderResult(R.runNetwork(state.network, state.catalog, q));
   } catch (e) {
@@ -72,6 +78,16 @@ document.querySelectorAll(".examples button").forEach(function (b) {
 });
 document.getElementById("copy-json").addEventListener("click", function () {
   navigator.clipboard.writeText(document.getElementById("json-out").textContent);
+});
+document.getElementById("copy-share").addEventListener("click", function () {
+  var q = state.lastQuery || document.getElementById("query").value.trim();
+  if (!q) { document.getElementById("share-status").textContent = "Run a query first."; return; }
+  var url = R.buildShareUrl(location.href, q);
+  navigator.clipboard.writeText(url).then(function () {
+    document.getElementById("share-status").textContent = "Link copied: opening it prefills and runs this query.";
+  }).catch(function () {
+    document.getElementById("share-status").textContent = url;
+  });
 });
 
 /* Peer loading with explicit per-origin consent. */
@@ -116,6 +132,53 @@ document.getElementById("byok-clear").addEventListener("click", function () {
   state.byok = null;
   document.getElementById("byok-key").value = "";
   document.getElementById("byok-status").textContent = "Deterministic local mode active.";
+  document.getElementById("byok-result").innerHTML = "";
+});
+
+function readByokForm() {
+  return {
+    url: document.getElementById("byok-url").value.trim(),
+    model: document.getElementById("byok-model").value.trim(),
+    key: document.getElementById("byok-key").value
+  };
+}
+
+document.getElementById("byok-ask").addEventListener("click", function () {
+  var out = document.getElementById("byok-result");
+  var q = document.getElementById("query").value.trim() || state.lastQuery || "";
+  if (!state.catalog) { out.innerHTML = "<p>Catalog still loading; try again in a moment.</p>"; return; }
+  if (!q) { out.innerHTML = "<p>Type your need in “Your need” above first, then ask with your router.</p>"; return; }
+  var config = readByokForm();
+  var req;
+  try {
+    req = R.buildByokRequest(state.catalog, q, config);
+  } catch (e) {
+    out.innerHTML = "<h3>BYOK not configured</h3><p>" + esc(e.message) +
+      "</p><p class='note'>Deterministic local mode is still active above — no key needed.</p>";
+    return;
+  }
+  state.byok = config;
+  out.innerHTML = "<p>Asking your router (" + esc(config.model) + ")…</p>";
+  fetch(req.url, { method: req.method, headers: req.headers, body: JSON.stringify(req.body) })
+    .then(function (r) {
+      if (!r.ok) throw new Error("Router responded HTTP " + r.status + ".");
+      return r.json();
+    })
+    .then(function (json) {
+      var answer = R.parseByokResponse(json);
+      out.innerHTML = "<h3>Answer from your router</h3><p>" + esc(answer).replace(/\n/g, "<br>") + "</p>" +
+        "<p class='note'>Trace: honestcatalog_guide → your router (" + esc(config.model) +
+        ") with grounded catalog facts + honesty rules in the system prompt. " +
+        "Key sent only to your router, never to peers, never saved. " +
+        "Verify prices on the product page; confirmed sales 0, revenue $0 as of 2026-12-12.</p>";
+    })
+    .catch(function (e) {
+      out.innerHTML = "<h3>Router call failed — deterministic fallback</h3><p>" + esc(e.message) +
+        " This is often CORS: many routers block direct browser calls.</p>" +
+        "<p class='note'>Nothing was sent to peer sites and your key was not saved or logged. " +
+        "The deterministic network result above remains valid; check the router URL/model/key or use a CORS-enabled router.</p>";
+      runQuery(q);
+    });
 });
 
 Promise.all([loadJson("agent-manifest.json"), loadJson("honestcatalog.network.json"), loadJson("catalog.json")])
@@ -124,7 +187,9 @@ Promise.all([loadJson("agent-manifest.json"), loadJson("honestcatalog.network.js
     var errors = R.validateManifest(state.manifest).concat(R.validateNetwork(state.network));
     if (errors.length) throw new Error(errors.join("; "));
     renderCatalog();
-    runQuery("reconcile shipping credits from my 3PL");
+    var deepQ = R.parseQueryParam(location.search);
+    if (deepQ) document.getElementById("query").value = deepQ;
+    runQuery(deepQ || "reconcile shipping credits from my 3PL");
   })
   .catch(function (e) {
     document.getElementById("result").innerHTML =

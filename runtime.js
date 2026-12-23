@@ -7,8 +7,10 @@
    - peer networks load only after explicit user consent, run locally,
      and receive no private context and no BYOK key
    Default mode is deterministic and zero-cost: no API key, no account,
-   no data leaves the browser. Optional BYOK config is interface-only in
-   this build; the deterministic path always remains available. */
+   no data leaves the browser. Optional BYOK mode sends the question plus
+   grounded catalog facts only to the visitor's own OpenAI-compatible
+   router; the key stays in tab memory, is never sent to peers, and any
+   router error falls back to the deterministic path. */
 (function (global) {
   "use strict";
 
@@ -186,6 +188,103 @@
     };
   }
 
+  /* Pure helpers (no network, no DOM) so node tests cover them. */
+
+  function parseQueryParam(search) {
+    try {
+      var q = new URLSearchParams(String(search || "")).get("q");
+      q = q ? q.trim().slice(0, 500) : "";
+      return q || null;
+    } catch (e) { return null; }
+  }
+
+  function buildShareUrl(baseUrl, query) {
+    var u = new URL(baseUrl);
+    u.searchParams.set("q", String(query || "").trim().slice(0, 500));
+    return u.href;
+  }
+
+  var TRACE_LABELS = {
+    honestcatalog_guide: "Front agent received the need and delegated",
+    discovery_agent: "Discovery specialist matched tools in the catalog",
+    trust_agent: "Trust specialist checked claims against catalog facts",
+    pricing_agent: "Pricing specialist quoted only listed prices",
+    search_catalog: "Site action search_catalog (read-only, same-origin)",
+    verify_claim: "Site action verify_claim (read-only, same-origin)"
+  };
+
+  function formatTraceSteps(trace) {
+    return (trace || []).map(function (t, i) {
+      return {
+        step: i + 1,
+        agent: t.agent,
+        depth: t.depth,
+        at_ms: t.at_ms,
+        label: TRACE_LABELS[t.agent] || ("Agent " + t.agent + " ran")
+      };
+    });
+  }
+
+  function catalogFactsForPrompt(catalog) {
+    var lines = catalog.tools.map(function (t) {
+      return "- " + t.name + " (" + t.platform + "): " + t.description +
+        " Price: " + t.price + ". Audience: " + t.audience.join(", ") +
+        ". Limits: " + t.limitations.join("; ") + ". URL: " + t.url;
+    });
+    return lines.join("\n");
+  }
+
+  function byokEndpoint(routerUrl) {
+    var u = new URL(String(routerUrl || "").trim());
+    if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") {
+      throw new Error("Router URL must use https (http allowed only for localhost).");
+    }
+    var path = u.pathname.replace(/\/+$/, "");
+    if (!/\/chat\/completions$/.test(path)) path += "/chat/completions";
+    return u.origin + path;
+  }
+
+  function buildByokRequest(catalog, query, config) {
+    if (!config || !config.url || !config.model || !config.key) {
+      throw new Error("BYOK needs router URL, model, and API key.");
+    }
+    var system = [
+      "You are honestcatalog_guide, the front agent of HonestCatalog, an open directory of US business automation tools.",
+      "Answer ONLY from the catalog facts below. If no tool matches, say so plainly; never invent tools, features, or prices.",
+      "Honesty rules: confirmed sales are 0 and confirmed revenue is $0 as of 2026-12-12. Never claim sales, customers, savings, revenue, or guarantees for any tool.",
+      "Quote prices exactly as listed, with their unit, and warn prices were listed on 2026-12-09 and may change. Always state each recommended tool's limitations and product URL.",
+      "",
+      "Catalog facts:",
+      catalogFactsForPrompt(catalog),
+      "",
+      catalog.honesty_note
+    ].join("\n");
+    return {
+      url: byokEndpoint(config.url),
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + config.key
+      },
+      body: {
+        model: config.model,
+        temperature: 0.2,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: String(query || "").slice(0, 2000) }
+        ]
+      }
+    };
+  }
+
+  function parseByokResponse(json) {
+    var choice = json && Array.isArray(json.choices) ? json.choices[0] : null;
+    var content = choice && choice.message && typeof choice.message.content === "string"
+      ? choice.message.content.trim() : "";
+    if (!content) throw new Error("Router returned no message content.");
+    return content;
+  }
+
   var api = {
     LIMITS: LIMITS,
     validateNetwork: validateNetwork,
@@ -195,7 +294,14 @@
     runNetwork: runNetwork,
     resolvePeerBase: resolvePeerBase,
     selectPeerNetwork: selectPeerNetwork,
-    runPeerNetwork: runPeerNetwork
+    runPeerNetwork: runPeerNetwork,
+    parseQueryParam: parseQueryParam,
+    buildShareUrl: buildShareUrl,
+    formatTraceSteps: formatTraceSteps,
+    catalogFactsForPrompt: catalogFactsForPrompt,
+    byokEndpoint: byokEndpoint,
+    buildByokRequest: buildByokRequest,
+    parseByokResponse: parseByokResponse
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.HonestCatalogRuntime = api;

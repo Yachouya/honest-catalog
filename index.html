@@ -32,6 +32,10 @@
       <button data-q="Verify this claim: Workflow Payload Guardian has thousands of customers and guarantees savings">Verify a claim</button>
     </div>
     <div id="result" aria-live="polite"></div>
+    <p><button id="copy-share" type="button">Copy shareable link for this query</button>
+    <span id="share-status" class="note"></span></p>
+    <h3>How the network ran</h3>
+    <ol id="trace-steps"><li>No run yet.</li></ol>
     <details>
       <summary>Structured JSON output (for other agents)</summary>
       <pre id="json-out">{}</pre>
@@ -62,15 +66,17 @@
 
   <section aria-labelledby="byok-h">
     <h2 id="byok-h">Optional: bring your own LLM router</h2>
-    <p>Default mode needs no key and sends nothing anywhere. If you prefer, configure your own OpenAI-compatible router below. Your key stays in this browser tab, is sent only to the router you select, and is never sent to peer sites or saved in this site's files.</p>
+    <p>Default mode needs no key and sends nothing anywhere. If you prefer, configure your own OpenAI-compatible router below, then use “Ask with my router”: your question plus the grounded catalog facts are sent only to that router, with a system prompt that forbids invented sales, customers, savings, or prices. Your key stays in this browser tab's memory, is sent only to the router you select, and is never sent to peer sites, saved, or logged. If the router errors or blocks the browser (CORS), you get a clear fallback to deterministic mode.</p>
     <form id="byok-form">
       <label>Router base URL <input id="byok-url" type="url" placeholder="https://your-router.example/v1"></label>
       <label>Model <input id="byok-model" type="text" placeholder="model-name"></label>
       <label>API key <input id="byok-key" type="password" autocomplete="off" placeholder="stored only in this tab's memory"></label>
       <button type="submit">Save for this tab</button>
+      <button type="button" id="byok-ask">Ask with my router</button>
       <button type="button" id="byok-clear">Clear</button>
     </form>
     <p id="byok-status" class="note">Deterministic local mode active.</p>
+    <div id="byok-result" aria-live="polite"></div>
   </section>
 
   <section aria-labelledby="agents-h">

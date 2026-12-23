@@ -16,7 +16,7 @@ Target length: about 100 seconds. Speak slowly and clearly; exact wording can ch
 "Now the trust agent. I paste a claim about thousands of customers and guaranteed savings. HonestCatalog flags it as unsupported — because the catalog honestly states confirmed sales are zero. No invented customers, no fake savings."
 
 **1:00–1:20 — Open "Structured JSON output" and "Execution trace"; briefly show agent-manifest.json**
-"Every result is also structured JSON that other agents can consume. The site publishes a manifest and a portable network definition following the specification, with a bounded runtime and an observable trace. No private context is sent."
+"Every result is also structured JSON that other agents can consume, and the trace shows each agent step in plain language. The site publishes a manifest and a portable network definition following the specification, with a bounded runtime. No private context is sent, and visitors can optionally bring their own LLM router key — it never goes to peer sites."
 
 **1:20–1:40 — Peer loader: paste demo peer URL, approve consent, show result**
 "Finally, composition. With my explicit consent, the site loads a peer agent network, validates it, and runs it locally in my browser. The peer receives no private data and no API key."

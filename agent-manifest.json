@@ -1,1 +1,44 @@
-{"capabilities":["tool-discovery","claim-verification","price-lookup","structured-json-output","peer-network-loading-with-consent"],"honesty":{"note":"Confirmed sales 0 and confirmed revenue $0 as of 2026-12-12. This site makes no sales, customer, savings, or guarantee claims.","revenue_claimed":false,"sales_claimed":false},"inference":{"byok":{"description":"Visitors may optionally configure their own OpenAI-compatible router, model and key. The key stays in the visitor browser, is sent only to the selected router, and is never sent to peer sites or stored in this site files.","supported":true},"default":{"description":"The published network runs in the browser with a deterministic local runtime. No API key, account, or payment is required, and no data leaves the browser in default mode.","mode":"local-deterministic"}},"networks":[{"description":"Discovery, trust-checking and pricing agents over a grounded public catalog of US business automation tools.","front_man":"honestcatalog_guide","hocon":"honestcatalog.network.json","name":"honestcatalog"}],"peer_policy":{"allowed_peer_origins":[],"consent":"explicit-per-origin","private_context":"deny-by-default"},"site":{"description":"A public open agentic website: discover and trust-check US business automation tools through a portable agent network that runs in your browser.","name":"HonestCatalog — Open Agent Directory for US Business Automation","publisher":"tyach"},"version":1}
+{
+  "capabilities": [
+    "tool-discovery",
+    "claim-verification",
+    "price-lookup",
+    "structured-json-output",
+    "peer-network-loading-with-consent",
+    "optional-byok-router"
+  ],
+  "honesty": {
+    "note": "Confirmed sales 0 and confirmed revenue $0 as of 2026-12-12. This site makes no sales, customer, savings, or guarantee claims.",
+    "revenue_claimed": false,
+    "sales_claimed": false
+  },
+  "inference": {
+    "byok": {
+      "description": "Visitors may optionally configure their own OpenAI-compatible router, model and key and use 'Ask with my router': the question plus grounded catalog facts are POSTed to that router's /chat/completions with honesty rules in the system prompt. The key stays in tab memory, is sent only to the selected router, never to peer sites, never persisted or logged; router errors fall back to deterministic mode.",
+      "supported": true
+    },
+    "default": {
+      "description": "The published network runs in the browser with a deterministic local runtime. No API key, account, or payment is required, and no data leaves the browser in default mode.",
+      "mode": "local-deterministic"
+    }
+  },
+  "networks": [
+    {
+      "description": "Discovery, trust-checking and pricing agents over a grounded public catalog of US business automation tools.",
+      "front_man": "honestcatalog_guide",
+      "hocon": "honestcatalog.network.json",
+      "name": "honestcatalog"
+    }
+  ],
+  "peer_policy": {
+    "allowed_peer_origins": [],
+    "consent": "explicit-per-origin",
+    "private_context": "deny-by-default"
+  },
+  "site": {
+    "description": "A public open agentic website: discover and trust-check US business automation tools through a portable agent network that runs in your browser.",
+    "name": "HonestCatalog — Open Agent Directory for US Business Automation",
+    "publisher": "tyach"
+  },
+  "version": 1
+}

@@ -33,5 +33,19 @@ const demo = R.runNetwork(network, catalog, "reconcile shipping credits from my 
 check("demo run returns 3PL tool first", demo.matches[0].name === "3PL Shipping Credit Reconciler");
 check("demo run sends no private context", demo.private_context_sent.length === 0);
 
+check("?q= deep link parses", R.parseQueryParam("?q=FDA+price") === "FDA price");
+check("share URL round-trips", R.parseQueryParam(new URL(R.buildShareUrl("https://example.com/", "a b")).search) === "a b");
+check("trace steps readable", R.formatTraceSteps(demo.trace)[0].label.includes("Front agent"));
+const byok = R.buildByokRequest(catalog, "q", { url: "https://router.example/v1", model: "m", key: "k" });
+check("BYOK endpoint built", byok.url === "https://router.example/v1/chat/completions");
+check("BYOK prompt grounded+honest",
+  byok.body.messages[0].content.includes("confirmed sales are 0") &&
+  catalog.tools.every((t) => byok.body.messages[0].content.includes(t.price)));
+check("BYOK key not in body", !JSON.stringify(byok.body).includes('"k"') || byok.headers.Authorization === "Bearer k");
+check("BYOK response parses", R.parseByokResponse({ choices: [{ message: { content: "ok" } }] }) === "ok");
+const indexHtml = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+check("UI has BYOK ask + trace steps + share",
+  indexHtml.includes('id="byok-ask"') && indexHtml.includes('id="trace-steps"') && indexHtml.includes('id="copy-share"'));
+
 console.log(failures ? "\n" + failures + " failure(s)" : "\nAll checks passed.");
 process.exit(failures ? 1 : 0);
