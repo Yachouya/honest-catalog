@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HonestCatalog — Open Agent Directory for US Business Automation</title>
+<meta name="description" content="A public open agentic website: discover and trust-check US business automation tools through a portable agent network that runs in your browser. No account, no API key, no sales claims.">
+<link rel="stylesheet" href="styles.css">
+<link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
+</head>
+<body>
+<header>
+  <h1>HonestCatalog</h1>
+  <p class="tagline">An open agent directory for US business automation tools — discover the right tool, check the claim, see the price and the limits. The agent network runs entirely in your browser.</p>
+  <p class="honesty">Honest by design: no sales, customers, savings, or revenue are claimed for any tool here. Confirmed sales were 0 and confirmed revenue was $0 as of 2026-12-12.</p>
+</header>
+
+<main>
+  <section aria-labelledby="ask-h">
+    <h2 id="ask-h">Ask the agent network</h2>
+    <p>Describe a business problem. The front agent (<code>honestcatalog_guide</code>) delegates to discovery, trust, and pricing specialists, which call registered read-only site actions against the public catalog.</p>
+    <form id="ask-form">
+      <label for="query">Your need</label>
+      <input id="query" type="text" placeholder="e.g. reconcile shipping credits from my 3PL" autocomplete="off">
+      <button type="submit">Run network</button>
+    </form>
+    <div class="examples">
+      <button data-q="reconcile shipping credits from my 3PL">3PL shipping credits</button>
+      <button data-q="check supplier price escalation against CPI indexation">Price escalation audit</button>
+      <button data-q="my n8n workflow broke because a JSON payload field changed">Broken JSON payload</button>
+      <button data-q="how much does FDA 510(k) market intelligence cost?">FDA tool price</button>
+      <button data-q="Verify this claim: Workflow Payload Guardian has thousands of customers and guarantees savings">Verify a claim</button>
+    </div>
+    <div id="result" aria-live="polite"></div>
+    <details>
+      <summary>Structured JSON output (for other agents)</summary>
+      <pre id="json-out">{}</pre>
+      <button id="copy-json" type="button">Copy JSON</button>
+    </details>
+    <details>
+      <summary>Execution trace</summary>
+      <pre id="trace-out">No run yet.</pre>
+    </details>
+  </section>
+
+  <section aria-labelledby="catalog-h">
+    <h2 id="catalog-h">Public catalog</h2>
+    <div id="catalog" class="grid"></div>
+  </section>
+
+  <section aria-labelledby="peer-h">
+    <h2 id="peer-h">Load a peer agent network</h2>
+    <p>Enter a peer network URL (site base + network name). You will be asked for explicit consent before any contact with that origin. The peer network is validated and run locally in your browser; it receives no private context and no API key.</p>
+    <form id="peer-form">
+      <label for="peer-url">Peer network URL</label>
+      <input id="peer-url" type="url" value="" placeholder="https://example.com/agents/appointment_helper">
+      <button type="submit">Request consent &amp; load</button>
+    </form>
+    <p class="note">Demo peer bundled with this site: use <code id="peer-demo-url"></code> after hosting, or the same path on your local server.</p>
+    <div id="peer-result" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="byok-h">
+    <h2 id="byok-h">Optional: bring your own LLM router</h2>
+    <p>Default mode needs no key and sends nothing anywhere. If you prefer, configure your own OpenAI-compatible router below. Your key stays in this browser tab, is sent only to the router you select, and is never sent to peer sites or saved in this site's files.</p>
+    <form id="byok-form">
+      <label>Router base URL <input id="byok-url" type="url" placeholder="https://your-router.example/v1"></label>
+      <label>Model <input id="byok-model" type="text" placeholder="model-name"></label>
+      <label>API key <input id="byok-key" type="password" autocomplete="off" placeholder="stored only in this tab's memory"></label>
+      <button type="submit">Save for this tab</button>
+      <button type="button" id="byok-clear">Clear</button>
+    </form>
+    <p id="byok-status" class="note">Deterministic local mode active.</p>
+  </section>
+
+  <section aria-labelledby="agents-h">
+    <h2 id="agents-h">For agents and developers</h2>
+    <ul>
+      <li>Manifest: <a href="agent-manifest.json">agent-manifest.json</a></li>
+      <li>Network definition: <a href="honestcatalog.network.json">honestcatalog.network.json</a></li>
+      <li>Catalog: <a href="catalog.json">catalog.json</a></li>
+      <li>Peer links: <a href="links.json">links.json</a></li>
+      <li>Runtime: <a href="runtime.js">runtime.js</a></li>
+    </ul>
+    <p>Built for the Cognizant Open Agentic Web Challenge. Open source under the MIT license.</p>
+  </section>
+</main>
+
+<footer><p>HonestCatalog — discovery and trust for the open agentic web. Prices listed 2026-12-09; check the product page before buying.</p></footer>
+<script src="runtime.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

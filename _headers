@@ -1,0 +1,12 @@
+/agent-manifest.json
+  Access-Control-Allow-Origin: *
+/honestcatalog.network.json
+  Access-Control-Allow-Origin: *
+/catalog.json
+  Access-Control-Allow-Origin: *
+/links.json
+  Access-Control-Allow-Origin: *
+/peer/agent-manifest.json
+  Access-Control-Allow-Origin: *
+/peer/appointment_helper.network.json
+  Access-Control-Allow-Origin: *
