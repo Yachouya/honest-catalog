@@ -103,3 +103,58 @@ test("peer network runs locally with no private context and no key", () => {
 test("execution is bounded", () => {
   assert.ok(R.LIMITS.maxInvocations > 0 && R.LIMITS.maxDepth > 0 && R.LIMITS.maxElapsedMs > 0);
 });
+
+test("?q= deep link parsing prefills only a bounded query", () => {
+  assert.equal(R.parseQueryParam("?q=reconcile+shipping+credits"), "reconcile shipping credits");
+  assert.equal(R.parseQueryParam("?q=%20FDA%20510(k)%20"), "FDA 510(k)");
+  assert.equal(R.parseQueryParam(""), null);
+  assert.equal(R.parseQueryParam("?x=1"), null);
+  assert.equal(R.parseQueryParam("?q=%20%20"), null);
+  assert.equal(R.parseQueryParam("?q=" + "a".repeat(900)).length, 500);
+  const url = R.buildShareUrl("https://yachouya.github.io/honest-catalog/?old=1", "FDA price?");
+  assert.equal(R.parseQueryParam(new URL(url).search), "FDA price?");
+});
+
+test("trace formatting renders readable ordered steps", () => {
+  const r = R.runNetwork(network, catalog, "reconcile shipping credits from my 3PL");
+  const steps = R.formatTraceSteps(r.trace);
+  assert.equal(steps.length, r.trace.length);
+  assert.equal(steps[0].agent, "honestcatalog_guide");
+  assert.match(steps[0].label, /Front agent/);
+  assert.ok(steps.some((s) => s.agent === "search_catalog" && /read-only/.test(s.label)));
+  assert.deepEqual(steps.map((s) => s.step), steps.map((_, i) => i + 1));
+});
+
+test("BYOK request is grounded, honest, and key-scoped", () => {
+  const req = R.buildByokRequest(catalog, "reconcile shipping credits",
+    { url: "https://router.example/v1/", model: "m1", key: "sk-test" });
+  assert.equal(req.url, "https://router.example/v1/chat/completions");
+  assert.equal(req.method, "POST");
+  assert.equal(req.headers.Authorization, "Bearer sk-test");
+  assert.equal(req.body.model, "m1");
+  const system = req.body.messages[0].content;
+  assert.match(system, /confirmed sales are 0 and confirmed revenue is \$0/);
+  assert.match(system, /Never claim sales, customers, savings/);
+  for (const t of catalog.tools) {
+    assert.ok(system.includes(t.name), t.name + " in prompt facts");
+    assert.ok(system.includes(t.price), t.name + " price in prompt facts");
+  }
+  assert.equal(req.body.messages[1].content, "reconcile shipping credits");
+  assert.ok(!JSON.stringify(req.body).includes("sk-test"), "key must not be in body");
+});
+
+test("BYOK endpoint rules: https or localhost, no double suffix", () => {
+  assert.equal(R.byokEndpoint("https://r.example/v1/chat/completions"),
+    "https://r.example/v1/chat/completions");
+  assert.equal(R.byokEndpoint("http://localhost:11434/v1"),
+    "http://localhost:11434/v1/chat/completions");
+  assert.throws(() => R.byokEndpoint("http://r.example/v1"), /https/);
+  assert.throws(() => R.buildByokRequest(catalog, "q", { url: "https://r.example/v1", model: "", key: "k" }),
+    /needs router URL, model, and API key/);
+});
+
+test("BYOK response parsing fails closed on empty content", () => {
+  assert.equal(R.parseByokResponse({ choices: [{ message: { content: " hi " } }] }), "hi");
+  assert.throws(() => R.parseByokResponse({ choices: [] }), /no message content/);
+  assert.throws(() => R.parseByokResponse(null), /no message content/);
+});
